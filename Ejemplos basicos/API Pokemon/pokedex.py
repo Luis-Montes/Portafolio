@@ -1,0 +1,104 @@
+import requests, json
+
+# Inicio --- Funciones ---
+
+def pokedex_personal():
+    try:
+        with open("pokedex.json", "r", encoding="utf-8") as documento:
+            return json.load(documento)
+    except (FileNotFoundError, json.JSONDecodeError):
+        with open("pokedex.json", "w") as documento:
+            json.dump([], documento)
+        return[]
+
+def actualizar_pokedex(pokemons):
+    with open("pokedex.json", "w", encoding="utf-8") as documento:
+        json.dump(pokemons, documento, indent=4, ensure_ascii=False)
+
+def ver_pokedex(pokemons):
+    if len(pokemons) == 0:
+        print("Aun no has registrado ningún pokémon en tu pokedex")
+    else:
+        for i, pokemon in enumerate(pokemons, start=1):
+            print(f"{i}. Nombre: {pokemon['name']} - Altura: {pokemon['height']} - Peso: {pokemon['weight']}")
+            for t in pokemon["types"]:
+                print("-", t["type"]["name"])
+
+def registrar_pokemon(pokemons):
+    nombre_pokemon = input("Ingrese el nombre del Pokémon: ").lower()
+    url = f"https://pokeapi.co/api/v2/pokemon/{nombre_pokemon}"
+
+    respuesta = requests.get(url)
+    if respuesta.status_code == 200:
+        datos = respuesta.json()
+
+        pokemon = {
+            "name": datos["name"],
+            "height": datos["height"],
+            "weight": datos["weight"],
+            "types":  datos["types"]
+        }
+
+        pokemons.append(pokemon)
+        actualizar_pokedex(pokemons)
+        print("Pokemon registrado!")
+    else:
+        print("Pokémon no encontrado")
+
+def eliminar_pokemon(pokemons):
+    if len(pokemons) == 0:
+        print("Aún no tienes pokemons registrados.")
+        return
+    
+    ver_pokedex(pokemons)
+
+    pokemon_seleccionado = int(input("\nSelecciona al pokemon que deseas eliminar: ")) -1
+    eleccion = input(f"¿Seguro que quieres eliminar a {pokemons[pokemon_seleccionado]['name']}? (Si/No): ")
+
+    
+    if eleccion == "Si":
+        pokemons.pop(pokemon_seleccionado)
+        actualizar_pokedex(pokemons)
+        print("Pokemon eliminado de la pokedex.")
+    elif eleccion == "No":
+        return
+    else:
+        print("Selecciona una opcion valida")
+
+# Fin --- Funciones ---
+
+pokemones = pokedex_personal()
+
+# Inicio --- Menú ---
+while True:
+    print("\n-- Bienvenido a la PokéDex --")
+
+    print("\n-- MENÚ --")
+    print("1- Ver lista de pokemons registrados")
+    print("2- Agregar un nuevo registro de pokémon")
+    print("3- Editar información de un pokémon del pokedex")
+    print("4- Eliminar un pokémon del pokedex")
+    print("5- Salir del pokedex")
+    print("\n")
+    opicion = input("Selecciona una opción: ")
+
+    if opicion == "1":
+        ver_pokedex(pokemones)
+
+    elif opicion == "2":
+        registrar_pokemon(pokemones)
+
+    elif opicion == "3":
+        break
+
+    elif opicion == "4":
+        eliminar_pokemon(pokemones)
+
+    elif opicion == "5":
+        print("Adios")
+        break
+    
+    else:
+        print("Selecciona una opción que este en el menú.")
+
+# Fin --- Menú ---
