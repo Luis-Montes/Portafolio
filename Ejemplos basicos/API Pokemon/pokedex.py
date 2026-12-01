@@ -1,5 +1,29 @@
 import requests, json
 
+# Inicio --- Clases ---
+
+class Pokemon:
+    def __init__(self, name, height, weight, types):
+        self.name = name
+        self.height = height
+        self.weight = weight
+        self.types = types
+
+    def mostrar_info(self):
+        print(f"Nombre: {self.name} - Altura: {self.height} - Peso: {self.weight}")
+        for t in self.types:
+            print("-", t["types"]["name"])
+
+    def a_diccionario(self):
+        return {
+            "name": self.name,
+            "height": self.height,
+            "weight": self.weight,
+            "types": self.types
+        }
+# Fin --- Clases ---
+
+
 # Inicio --- Funciones ---
 
 def pokedex_personal():
@@ -65,6 +89,43 @@ def eliminar_pokemon(pokemons):
     else:
         print("Selecciona una opcion valida")
 
+def editar_pokemon(pokemons):
+    if len(pokemons) == 0:
+        print("Aún no tienes pokemons registrados.")
+        return
+    
+    ver_pokedex(pokemons)
+
+    pokemon_seleccionado = int(input("\nSelecciona al pokemon que deseas editar: ")) -1
+    eleccion = input(f"¿Seguro que quieres editar a {pokemons[pokemon_seleccionado]['name']}? (Si/No): ")
+
+    
+    if eleccion == "Si":
+        print("Recuerda que solo puedes cambiar el nombre del pokemon, si quieres cambiar la altura o el peso, elimina el registro y vuelve a registrarlo con los datos correctos.")
+        nuevo_nombre = input("Ingrese el nuevo nombre del Pokémon: ").lower()
+        url = f"https://pokeapi.co/api/v2/pokemon/{nuevo_nombre}"
+
+        respuesta = requests.get(url)
+        if respuesta.status_code == 200:
+            datos = respuesta.json()
+
+            pokemon = {
+                "name": datos["name"],
+                "height": datos["height"],
+                "weight": datos["weight"],
+                "types":  datos["types"]
+            }
+
+            pokemons[pokemon_seleccionado] = pokemon
+            actualizar_pokedex(pokemons)
+            print("Pokemon editado!")
+        else:
+            print("Pokémon no encontrado")
+    elif eleccion == "No":
+        return
+    else:
+        print("Selecciona una opcion valida")
+
 # Fin --- Funciones ---
 
 pokemones = pokedex_personal()
@@ -89,7 +150,7 @@ while True:
         registrar_pokemon(pokemones)
 
     elif opicion == "3":
-        break
+        editar_pokemon(pokemones)
 
     elif opicion == "4":
         eliminar_pokemon(pokemones)

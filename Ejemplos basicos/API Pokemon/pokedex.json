@@ -1,19 +1,5 @@
 [
     {
-        "name": "pikachu",
-        "height": 4,
-        "weight": 60,
-        "types": [
-            {
-                "slot": 1,
-                "type": {
-                    "name": "electric",
-                    "url": "https://pokeapi.co/api/v2/type/13/"
-                }
-            }
-        ]
-    },
-    {
         "name": "ditto",
         "height": 3,
         "weight": 40,
@@ -23,6 +9,34 @@
                 "type": {
                     "name": "normal",
                     "url": "https://pokeapi.co/api/v2/type/1/"
+                }
+            }
+        ]
+    },
+    {
+        "name": "squirtle",
+        "height": "6",
+        "weight": 90,
+        "types": [
+            {
+                "slot": 1,
+                "type": {
+                    "name": "water",
+                    "url": "https://pokeapi.co/api/v2/type/11/"
+                }
+            }
+        ]
+    },
+    {
+        "name": "pikachu",
+        "height": 4,
+        "weight": 60,
+        "types": [
+            {
+                "slot": 1,
+                "type": {
+                    "name": "electric",
+                    "url": "https://pokeapi.co/api/v2/type/13/"
                 }
             }
         ]
