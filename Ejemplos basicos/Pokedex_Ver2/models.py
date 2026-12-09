@@ -59,7 +59,7 @@ class SistemaPokedex:
 
     def guardar_datos(self):
         lista_diccionarios = []
-        for e in self-self.entrenadores:
+        for e in self.entrenadores:
             lista_diccionarios.append(e.a_diccionario())
         with open("entrenadores.json", "w", encoding="utf-8") as doc:
             json.dump(lista_diccionarios, doc, indent=4, ensure_ascii=False)
