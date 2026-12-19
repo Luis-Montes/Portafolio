@@ -25,12 +25,44 @@ class Usuario(Base):
 
 class Doctor(Usuario):
     __mapper_args__ = {"polymorphic_identity": "doctor"}
+    def a_diccionario(self):
+        return {
+            "id": self.id,
+            "nombre": self.nombre,
+            "apellido": self.apellido,
+            "email": self.email,
+            "especialidad": self.especialidad,
+            "telefono": self.telefono,
+            "rol": self.rol
+        }
+
 
 class Paciente(Usuario):
     __mapper_args__ = {"polymorphic_identity": "paciente"}
+    def a_diccionario(self):
+        return {
+            "id": self.id,
+            "nombre": self.nombre,
+            "apellido": self.apellido,
+            "email": self.email,
+            "edad": self.edad,
+            "genero": self.genero,
+            "direccion": self.direccion,
+            "telefono": self.telefono,
+            "rol": self.rol
+        }
 
 class Secretaria(Usuario):
     __mapper_args__ = {"polymorphic_identity": "secretaria"}
+    def a_diccionario(self):
+        return {
+            "id": self.id,
+            "nombre": self.nombre,
+            "apellido": self.apellido,
+            "email": self.email,
+            "telefono": self.telefono,
+            "rol": self.rol
+        }
 
 
 class Medicamento(Base):
@@ -84,3 +116,6 @@ class Prescripcion(Base):
 
     historial = relationship("HistorialMedico", back_populates="prescripciones")
     medicamento = relationship("Medicamento", back_populates="prescripciones")
+
+
+Base.metadata.create_all(bind=engine)
