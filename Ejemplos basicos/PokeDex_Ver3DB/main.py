@@ -47,6 +47,7 @@ def registrar_entrenador(username: str, password: str, db: Session = Depends(get
 @app.post("/login")
 def login(username: str, password: str, db: Session = Depends(get_db)):
     entrenador = db.query(Entrenador).filter(Entrenador.username == username).first()
+    
     if entrenador is None or not bcrypt.checkpw(password.encode("utf-8"), entrenador.password_hash.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Credenciales incorrectas")
     datos = {
