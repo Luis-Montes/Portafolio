@@ -1,4 +1,4 @@
-from models import Doctor, Paciente, Secretaria, Usuario, Cita
+from models import Doctor, Paciente, Secretaria, Usuario, Cita, Medicamento, Prescripcion, HistorialMedico
 from database import sessionmaker, get_db
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
@@ -139,4 +139,33 @@ def ver_citas(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(
     #     for c in citas
     # ]
     return {"citas": resultado}
+
+@app.post("/medicamentos")
+def registrar_medicamento(nombre: str, descripcion: str, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    if usuario.rol == "paciente":
+        raise HTTPException(status_code=403, detail="El paciente no es capas de registrar medicamentos")
+    else:
+        nuevo_medicamento = Medicamento(nombre=nombre, descripcion=descripcion)
+        db.add(nuevo_medicamento)
+        db.commit()
+        db.refresh(nuevo_medicamento)
+        return {"mensaje": f"El medicamento {nuevo_medicamento.nombre} fue registrado exitosamente!"}
+
+
+@app.get("/medicamentos")
+def ver_medicamentos(db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    if usuario.rol == "paciente":
+        raise HTTPException(status_code=403, detail="El paciente no es capas de ver medicamentos")
+
+    medicamentos = db.query(Medicamento).all()
     
+    resultados = []
+    for m in medicamentos:
+        resultados.append(
+            {
+                "id": m.id,
+                "nombre": m.nombre,
+                "descripcion": m.descripcion
+            }
+        )
+    return {"medicamentos": resultados}
