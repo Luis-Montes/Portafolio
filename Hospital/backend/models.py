@@ -118,4 +118,17 @@ class Prescripcion(Base):
     medicamento = relationship("Medicamento", back_populates="prescripciones")
 
 
-Base.metadata.create_all(bind=engine)
+class MensajeChat(Base):
+    __tablename__ = "mensajes_chat"
+
+    id = Column(Integer, primary_key=True, index=True)
+    id_remitente = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    id_destinatario = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    contenido = Column(String(500), nullable=False)
+    fecha_envio = Column(DateTime, nullable=False)
+
+    remitente = relationship("Usuario", foreign_keys=[id_remitente])
+    destinatario = relationship("Usuario", foreign_keys=[id_destinatario])
+
+
+# Base.metadata.create_all(bind=engine)

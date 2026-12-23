@@ -1,14 +1,38 @@
-from models import Doctor, Paciente, Secretaria, Usuario, Cita, Medicamento, Prescripcion, HistorialMedico
+from models import Doctor, Paciente, Secretaria, Usuario, Cita, Medicamento, Prescripcion, HistorialMedico, MensajeChat
+from chat_manager import ConnectionManager
 from database import sessionmaker, get_db
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt, bcrypt, requests, json
 from datetime import datetime, timedelta, timezone
+from pydantic import BaseModel
+from typing import List
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 SECRET_KEY = "esta_es_la_clave_maestra_que_nadie_conoce_jejeje"
 seguridad = HTTPBearer()
+manager = ConnectionManager()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # Permite conexiones desde cualquier origen en desarrollo
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class ItemReceta(BaseModel):
+    id_medicamento: int
+    dosis: str
+    duracion: str
+
+class ConsultaCreate(BaseModel):
+    diagnostico: str
+    tratamiento: str
+    prescripcion: List[ItemReceta]
 
 def usuario_actual(credenciales: HTTPAuthorizationCredentials = Depends(seguridad), db: Session = Depends(get_db)):
     token = credenciales.credentials
@@ -82,7 +106,7 @@ def login(email: str, password: str, db: Session = Depends(get_db)):
 @app.post("/citas")
 def agendar_citas(id_doctor: int, fecha_hora: datetime, motivo: str, id_paciente: int = None, usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     if usuario.rol == "doctor":
-        raise HTTPException(status_code=403, detail="Solo los doctores pueden agendar citas")
+        raise HTTPException(status_code=403, detail="Los doctores no pueden agendar citas")
     
     elif usuario.rol == "paciente":
         paciente_final = usuario.id
@@ -169,3 +193,68 @@ def ver_medicamentos(db: Session = Depends(get_db), usuario: Usuario = Depends(u
             }
         )
     return {"medicamentos": resultados}
+
+@app.post("/atender-cita/{id_cita}")
+def atender_cita(datos: ConsultaCreate, id_cita: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)):
+    if usuario.rol != "doctor":
+        raise HTTPException(status_code=403, detail="Solo el doctor puede atender citas medicas")
+    
+    cita = db.query(Cita).filter(Cita.id == id_cita, Cita.id_doctor == usuario.id, Cita.estado == "pendiente").first()
+
+    if cita is None:
+        raise HTTPException(status_code=404, detail="Cita no encontrada o no existe")
+
+    nuevo_historial = HistorialMedico(
+        id_paciente=cita.id_paciente,
+        id_doctor=cita.id_doctor,
+        fecha=datetime.now(timezone.utc),
+        diagnostico=datos.diagnostico,
+        tratamiento=datos.tratamiento
+    )
+    db.add(nuevo_historial)
+    db.commit()
+    db.refresh(nuevo_historial)
+
+    for item in datos.prescripcion:
+        nueva_prescripcion = Prescripcion(
+            id_historial=nuevo_historial.id,
+            id_medicamento=item.id_medicamento,
+            dosis=item.dosis,
+            duracion=item.duracion
+        )
+        db.add(nueva_prescripcion)
+    cita.estado = "atendida"
+    db.commit()
+    return {"mensaje": "Cita atendida y receta generada con éxito", "id_historial": nuevo_historial.id}
+
+@app.websocket("/ws/{id_usuario}")
+async def chat_en_vivo(websocket: WebSocket, id_usuario: int, db: Session = Depends(get_db)):
+    # aceptamos la coneccion y registramos al usuario
+    await manager.conectar(id_usuario, websocket)
+
+    try:
+        while True:
+            datos = await websocket.receive_json()
+
+            nuevo_mensaje = MensajeChat(
+                id_remitente = id_usuario,
+                id_destinatario = datos["id_destinatario"],
+                contenido = datos["contenido"],
+                fecha_envio = datetime.now(timezone.utc)
+            )
+            db.add(nuevo_mensaje)
+            db.commit()
+
+            paquete = {
+                "de": id_usuario,
+                "contenido": datos["contenido"],
+                "fecha": str(nuevo_mensaje.fecha_envio)
+            }
+            await manager.enviar_mensaje_privado(paquete, datos["id_destinatario"])
+    except WebSocketDisconnect:
+        manager.desconectar(id_usuario)
+
+
+@app.get("/chat")
+def abrir_chat():
+    return FileResponse("../frontend/test_chat.html")

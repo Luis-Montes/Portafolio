@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba Chat Hospital</title>
+</head>
+<body style="font-family: sans-serif; max-width: 500px; margin: 20px auto;">
+    <h2>Chat Médico en Tiempo Real</h2>
+    
+    <!-- Paso 1: Conectarse con tu ID de usuario -->
+    <div>
+        <input type="number" id="miId" placeholder="Tu ID de usuario (ej. 1)">
+        <button onclick="conectar()">Conectar</button>
+        <span id="estado" style="color: gray;">Desconectado</span>
+    </div>
+    <hr>
+
+    <!-- Caja donde aparecerán los mensajes -->
+    <div id="mensajes" style="border: 1px solid #ccc; height: 250px; overflow-y: auto; padding: 10px; margin-bottom: 10px;"></div>
+
+    <!-- Paso 2: Enviar mensaje a otro ID -->
+    <div>
+        <input type="number" id="destinatarioId" placeholder="ID Destinatario (ej. 2)" style="width: 150px;">
+        <input type="text" id="textoMensaje" placeholder="Escribe un mensaje..." style="width: 220px;">
+        <button onclick="enviar()">Enviar</button>
+    </div>
+
+    <script>
+        let ws;
+
+        function conectar() {
+            const miId = document.getElementById("miId").value;
+            // Abrimos el tubo WebSocket apuntando a tu ruta de FastAPI
+            ws = new WebSocket("ws://127.0.0.1:8000/ws/" + miId);
+
+            ws.onopen = () => {
+                document.getElementById("estado").innerText = "Conectado ✅";
+                document.getElementById("estado").style.color = "green";
+            };
+
+            // Cada vez que FastAPI empuje un paquete por el tubo, lo dibujamos en pantalla
+            ws.onmessage = (evento) => {
+                const datos = JSON.parse(evento.data);
+                const caja = document.getElementById("mensajes");
+                caja.innerHTML += `<p><strong>Usuario ${datos.de}:</strong> ${datos.contenido}</p>`;
+            };
+        }
+
+        function enviar() {
+            const destId = parseInt(document.getElementById("destinatarioId").value);
+            const texto = document.getElementById("textoMensaje").value;
+
+            // Enviamos el JSON que espera tu 'await websocket.receive_json()'
+            ws.send(JSON.stringify({
+                id_destinatario: destId,
+                contenido: texto
+            }));
+
+            const caja = document.getElementById("mensajes");
+            caja.innerHTML += `<p style="color: blue;"><strong>Tú:</strong> ${texto}</p>`;
+            document.getElementById("textoMensaje").value = "";
+        }
+    </script>
+</body>
+</html>
