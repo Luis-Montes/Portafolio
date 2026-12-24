@@ -2,7 +2,6 @@ from fastapi import WebSocket
 
 class ConnectionManager:
     def __init__(self):
-        # diccionario que guarda el uduario y el objeto websocket
         self.conexiones_activas: dict[int, WebSocket] = {}
 
     # Cuando un usuario entra al chat, aceptamos la llamada y lo agregamos al diccionario

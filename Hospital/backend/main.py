@@ -4,6 +4,7 @@ from database import sessionmaker, get_db
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
+from sqlalchemy import or_, and_
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt, bcrypt, requests, json
 from datetime import datetime, timedelta, timezone
@@ -226,6 +227,64 @@ def atender_cita(datos: ConsultaCreate, id_cita: int, db: Session = Depends(get_
     cita.estado = "atendida"
     db.commit()
     return {"mensaje": "Cita atendida y receta generada con éxito", "id_historial": nuevo_historial.id}
+
+@app.get("/mi-historial")
+def mi_historial(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    if usuario.rol != "paciente":
+        raise HTTPException(status_code=404, detail="Solo el paciente puede ver su historial medico")
+    historial = db.query(HistorialMedico).filter(HistorialMedico.id_paciente == usuario.id).all()
+    historial_medico = []
+    for h in historial:
+
+        recetas = []
+        for p in h.prescripciones:
+            recetas.append({
+                "medicamento": p.medicamento.nombre,
+                "dosis": p.dosis,
+                "duracion": p.duracion
+            })
+
+        historial_medico.append(
+            {
+                "id": h.id,
+                "id_doctor": f"{h.doctor.nombre} {h.doctor.apellido}",
+                "fecha": h.fecha,
+                "diagnostico": h.diagnostico,
+                "tratamiento": h.tratamiento,
+                "recetas": recetas
+            }
+        )
+    return {
+        "Paciente": f"{usuario.nombre} {usuario.apellido}",
+        "Historia": historial_medico
+    }
+
+
+@app.get("/historial-chat/{id_otro_usuario}")
+def historial_chat(id_otro_usuario: int, usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    mensajes = db.query(MensajeChat).filter(
+        or_(
+            and_(MensajeChat.id_remitente == usuario.id, MensajeChat.id_destinatario == id_otro_usuario),
+            and_(MensajeChat.id_remitente == id_otro_usuario, MensajeChat.id_destinatario == usuario.id)
+        )
+    ).order_by(MensajeChat.fecha_envio.asc()).all()
+
+    historico_mensajes = []
+    for m in mensajes:
+        historico_mensajes.append(
+            {
+                "id": m.id,
+                "de": m.remitente.nombre,
+                "id_remitente": m.id_remitente,
+                "contenido": m.contenido,
+                "fecha": m.fecha_envio
+            }
+        )
+    return {
+        "mensajes": historico_mensajes
+    }
+
+
 
 @app.websocket("/ws/{id_usuario}")
 async def chat_en_vivo(websocket: WebSocket, id_usuario: int, db: Session = Depends(get_db)):

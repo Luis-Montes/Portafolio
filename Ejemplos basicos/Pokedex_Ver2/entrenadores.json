@@ -1,0 +1,22 @@
+[
+    {
+        "username": "Ash",
+        "password": "$2b$12$GoTx0QBhTUm3Tfpn6DFHDOkJRr0l1GctOp2wpfo8JriC.IasfY656",
+        "pokemons": []
+    },
+    {
+        "username": "Bruk",
+        "password": "$2b$12$VPXUFkVmZ1EKqFQeh5fR0uHRGfPe60QP2GTq/r0IrRvhYNjL0xGEi",
+        "pokemons": [
+            {
+                "name": "onix",
+                "height": 88,
+                "weight": 2100,
+                "types": [
+                    "rock",
+                    "ground"
+                ]
+            }
+        ]
+    }
+]
