@@ -1,0 +1,144 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #f0f4f8;
+    color: #334155;
+}
+
+/* --- ESTILOS DEL LOGIN --- */
+.login-body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.login-card {
+    background: white;
+    padding: 2.5rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+.login-card h2 {
+    color: #0284c7;
+    margin-bottom: 0.5rem;
+}
+
+.login-card p.subtitulo {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+}
+
+.grupo-input {
+    text-align: left;
+    margin-bottom: 1rem;
+}
+
+.grupo-input label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+}
+
+.grupo-input input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+}
+
+.grupo-input input:focus {
+    border-color: #0284c7;
+}
+
+.btn-primario {
+    width: 100%;
+    padding: 0.8rem;
+    background-color: #0284c7;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 0.5rem;
+}
+
+.btn-primario:hover {
+    background-color: #0369a1;
+}
+
+.error {
+    color: #dc2626;
+    font-size: 0.85rem;
+    margin-top: 1rem;
+    min-height: 20px;
+}
+
+/* --- ESTILOS DEL PANEL (HEADER + MENÚ + CONTENIDO) --- */
+.header-clinica {
+    background-color: #0284c7;
+    color: white;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn-salir {
+    background-color: #ef4444;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-left: 1rem;
+}
+
+.contenedor-principal {
+    display: flex;
+    min-height: calc(100vh - 60px);
+}
+
+.menu-lateral {
+    width: 240px;
+    background-color: #1e293b;
+    color: white;
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.menu-lateral button {
+    background: transparent;
+    color: #cbd5e1;
+    border: none;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.menu-lateral button:hover {
+    background-color: #334155;
+    color: white;
+}
+
+.area-contenido {
+    flex: 1;
+    padding: 2rem;
+}

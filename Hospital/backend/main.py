@@ -10,7 +10,8 @@ import jwt, bcrypt, requests, json
 from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel
 from typing import List
-from fastapi.responses import FileResponse
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 app = FastAPI()
 SECRET_KEY = "esta_es_la_clave_maestra_que_nadie_conoce_jejeje"
@@ -49,6 +50,10 @@ def usuario_actual(credenciales: HTTPAuthorizationCredentials = Depends(segurida
         raise HTTPException(status_code=401, detail="EL token expiro")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Token invalido")
+
+@app.get("/")
+def ir_al_login():
+    return RedirectResponse(url="app/login.html")
 
 
 @app.post("/registrar")
@@ -314,6 +319,4 @@ async def chat_en_vivo(websocket: WebSocket, id_usuario: int, db: Session = Depe
         manager.desconectar(id_usuario)
 
 
-@app.get("/chat")
-def abrir_chat():
-    return FileResponse("../frontend/test_chat.html")
+app.mount("/app", StaticFiles(directory="../frontend", html=True), name="frontend")
