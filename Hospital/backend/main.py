@@ -103,6 +103,7 @@ def login(email: str, password: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Credenciales incorrectas")
     datos = {
         "sub": usuario.email,
+        "id": usuario.id,
         "rol": usuario.rol,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=30)
     }
