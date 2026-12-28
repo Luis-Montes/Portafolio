@@ -68,3 +68,53 @@ class Propiedad(Base):
 
     vendedor_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     vendedor = relationship("Usuario", foreign_keys=[vendedor_id])
+
+class imagenesPropiedad(Base):
+    __tablename__ = "imagenes_propiedad"
+
+    id = Column(Integer, primary_key=True, index=True)
+    propiedad_id = Column(Integer, ForeignKey("propiedades.id"), nullable=False)
+    url_imagen = Column(String(255), nullable=True)
+    descripcion = Column(String(100), nullable=True)
+
+    propiedad = relationship("Propiedad", foreign_keys=[propiedad_id])
+
+class citasVicita(Base):
+    __tablename__ = "citas_vicita"
+
+    id = Column(Integer, primary_key=True, index=True)
+    propiedad_id = Column(Integer, ForeignKey("propiedades.id"), nullable=False)
+    cliente_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    fecha_hora = Column(DateTime, nullable=False)
+    estado = Column(String(60), default="pendiente")
+    notas = Column(String(150), nullable=True)
+
+    propiedad = relationship("Propiedad", foreign_keys=[propiedad_id])
+    cliente = relationship("Usuario", foreign_keys=[cliente_id])
+
+class Favoritos(Base):
+    __tablename__ = "favoritos"
+
+    id = Column(Integer, primary_key=True, index=True)
+    cliente_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    propiedad_id = Column(Integer, ForeignKey("propiedades.id"), nullable=False)
+    fecha_guardado = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    propiedad = relationship("Propiedad", foreign_keys=[propiedad_id])
+    cliente = relationship("Usuario", foreign_keys=[cliente_id])
+
+
+class MensajeChat(Base):
+    __tablename__ = "mensajes_chat"
+
+    id = Column(Integer, primary_key=True, index=True)
+    id_remitente = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    id_destinatario = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    contenido = Column(String(500), nullable=False)
+    fecha_envio = Column(DateTime, nullable=False)
+
+    remitente = relationship("Usuario", foreign_keys=[id_remitente])
+    destinatario = relationship("Usuario", foreign_keys=[id_destinatario])
+
+
+Base.metadata.create_all(bind=engine)

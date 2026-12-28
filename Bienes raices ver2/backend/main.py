@@ -1,0 +1,109 @@
+#Importar todo lo necesario
+from models import Usuario, citasVicita, Propiedad, MensajeChat, imagenesPropiedad, Vendedor, Cliente, Favoritos
+from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy.orm import Session
+from database import get_db
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import jwt, bcrypt
+from datetime import datetime, timezone, timedelta
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+#Crear la variable de FastApi
+app = FastAPI()
+SECRET_KEY = "esta_es_la_clave_maestra_que_nadie_conoce_jejeje"
+seguridad = HTTPBearer()
+# manager = ConnectionManager()
+
+def usuario_actual(credenciales: HTTPAuthorizationCredentials = Depends(seguridad), db: Session = Depends(get_db)):
+    token = credenciales.credentials
+
+    try:
+        datos = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        email = datos["sub"]
+        usuario = db.query(Usuario).filter(Usuario.email == email).first()
+
+        if usuario is None:
+            raise HTTPException(status_code=401, detail="Usuario no encontrado")
+        return usuario
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="EL token expiro")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Token invalido")
+
+
+
+@app.post("/login")
+def login(email: str, password: str, db: Session = Depends(get_db)):
+    usuario = db.query(Usuario).filter(Usuario.email == email).first()
+
+    if usuario is None or not bcrypt.checkpw(password.encode("utf-8"), usuario.password_hash.encode("utf-8")):
+        raise HTTPException(status_code=401, detail="Credenciales incorrectas")
+    datos = {
+        "sub": usuario.email,
+        "id": usuario.id,
+        "rol": usuario.rol,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=30)
+    }
+
+    token = jwt.encode(datos, SECRET_KEY, algorithm="HS256")
+    return {"access_token": token, "token_type": "bearer"}
+
+@app.post("/registro")
+def registro(nombre: str, apellido: str, email: str, 
+             password: str, rol: str, telefono: str = None, 
+             direccion: str = None, db: Session = Depends(get_db)):
+
+    usuario = db.query(Usuario).filter(Usuario.email == email).first()
+
+    if usuario:
+        raise HTTPException(status_code=400, detail="Ya existe un usuario con este correo.")
+
+    hash_pass = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    
+    if rol.lower() == "vendedor":
+        nuevo_vendedor = Vendedor(nombre=nombre, apellido=apellido, password_hash=hash_pass, email=email, telefono=telefono)
+        db.add(nuevo_vendedor)
+        db.commit()
+        db.refresh(nuevo_vendedor)
+
+        return {"mensaje": f"El nuevo vendedor {nuevo_vendedor.nombre} {nuevo_vendedor.apellido} fue registrado con exito"}
+    
+    elif rol.lower() == "cliente":
+        nuevo_cliente = Cliente(nombre=nombre, apellido=apellido, email=email, password_hash=hash_pass, telefono=telefono, direccion=direccion)
+        db.add(nuevo_cliente)
+        db.commit()
+        db.refresh(nuevo_cliente)
+
+        return {"mensaje": f"El cliente {nuevo_cliente.nombre} {nuevo_cliente.apellido} fue registrado con exito"}
+
+    else: raise HTTPException(status_code=400, detail="Rol no válido")
+
+@app.post("/registro_propiedades")
+def registro_propiedades(titulo: str, 
+                         precio: float, 
+                         habitaciones: int,
+                         banos: int, 
+                         estacionamientos: int,
+                         imagen: str = None, 
+                         descripcion: str = None, 
+                         usuario: Usuario = Depends(usuario_actual),
+                         db: Session = Depends(get_db)):
+    
+    if usuario.rol != "vendedor":
+        raise HTTPException(status_code=403 ,detail="El cliente no puede registrar propiedades solo los vendedores")
+
+
+    propiedad = Propiedad(vendedor_id=usuario.id, 
+                          titulo=titulo, 
+                          precio=precio, 
+                          wc=banos, 
+                          habitaciones=habitaciones, 
+                          estacionamientos=estacionamientos, 
+                          descripcion=descripcion, 
+                          imagen=imagen)
+    db.add(propiedad)
+    db.commit()
+    db.refresh(propiedad)
+
+    return {"mensaje": f"Nueva propiedad registrada"}
