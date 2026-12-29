@@ -107,3 +107,47 @@ def registro_propiedades(titulo: str,
     db.refresh(propiedad)
 
     return {"mensaje": f"Nueva propiedad registrada"}
+
+@app.post("/visitas/{propiedad_id}")
+def agendar_visita(propiedad_id: int,
+                   fecha_hora: datetime, 
+                   notas: str = None, 
+                   db: Session = Depends(get_db), 
+                   usuario: Usuario = Depends(usuario_actual)):
+    if usuario.rol != "cliente":
+        raise HTTPException(status_code=403, detail="Solo los clientes pueden agendar citas")
+    propiedad = db.query(Propiedad).filter(Propiedad.id == propiedad_id).first()
+    if propiedad is None:
+        raise HTTPException(status_code=404, detail="Propiedad no encontrada!")
+
+    cita = citasVicita(propiedad_id=propiedad_id, cliente_id=usuario.id, fecha_hora=fecha_hora, notas=notas)
+    db.add(cita)
+    db.commit()
+    db.refresh(cita)
+
+    return {"mensaje": f"La cita con fecha {cita.fecha_hora} fue agendada!"}
+
+
+@app.get("/mis-citas")
+def mis_citas(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    if usuario.rol == "cliente":
+        visitas = db.query(citasVicita).filter(citasVicita.cliente_id == usuario.id).all()
+    elif usuario.rol == "vendedor":
+        visitas = db.query(citasVicita).join(Propiedad).filter(Propiedad.vendedor_id == usuario.id).all()
+    else:
+        raise HTTPException(status_code=404, detail="No se encontro ningun usuario")
+
+    citas = []
+
+    for visita in visitas:
+        citas.append({
+            "id_visita": visita.id,
+            "cliente": f"{visita.cliente.nombre}",
+            "titulo": visita.propiedad.titulo,
+            "propiedad": visita.propiedad.imagen,
+            "fecha": visita.fecha_hora,
+            "estado": visita.estado,
+            "notas": visita.notas
+        })
+
+    return {"citas": citas}
