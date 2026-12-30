@@ -15,6 +15,7 @@ SECRET_KEY = "esta_es_la_clave_maestra_que_nadie_conoce_jejeje"
 seguridad = HTTPBearer()
 # manager = ConnectionManager()
 
+
 def usuario_actual(credenciales: HTTPAuthorizationCredentials = Depends(seguridad), db: Session = Depends(get_db)):
     token = credenciales.credentials
 
@@ -107,6 +108,48 @@ def registro_propiedades(titulo: str,
     db.refresh(propiedad)
 
     return {"mensaje": f"Nueva propiedad registrada"}
+
+@app.get("/propiedades")
+def propiedades(db: Session = Depends(get_db)):
+    propiedades = db.query(Propiedad).all()
+
+    lista_propiedades = []
+    for propiedad in propiedades:
+        lista_propiedades.append(
+            {
+                "id": propiedad.id,
+                "titulo": propiedad.titulo,
+                "precio": propiedad.precio,
+                "imagen": propiedad.imagen,
+                "descripcion": propiedad.descripcion,
+                "habitaciones": propiedad.habitaciones,
+                "wc": propiedad.wc,
+                "estacionamientos": propiedad.estacionamientos,
+                "vendedor": f"{propiedad.vendedor.nombre} {propiedad.vendedor.apellido}"
+            }
+        )
+
+    return {"propiedades": lista_propiedades}
+
+@app.post("/mis-propiedades/{propiedad_id}")
+def mis_propiedades(propiedad_id: int, usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    if usuario.rol != "cliente":
+        raise HTTPException(status_code=403, detail="Solo los clientes pueden guardar en favoritos")
+
+    propiedad = db.query(Propiedad).filter(Propiedad.id == propiedad_id).first()
+    if propiedad is None:
+        raise HTTPException(status_code=404, detail="La propiedad no existe")
+
+    ya_se_guardo = db.query(Favoritos).filter(Favoritos.cliente_id == usuario.id, Favoritos.propiedad_id == propiedad_id).first()
+    if ya_se_guardo:
+        raise HTTPException(status_code=400, detail="Esta propiedad ya se encuentra en tus favoritos")
+
+    favorito = Favoritos(propiedad_id=propiedad_id, cliente_id=usuario.id)
+    db.add(favorito)
+    db.commit()
+    db.refresh(favorito)
+    return {"mensaje": f"Propiedad {favorito.propiedad.titulo} se agrego a la lista de {favorito.cliente.nombre} {favorito.cliente.apellido}"}
+
 
 @app.post("/visitas/{propiedad_id}")
 def agendar_visita(propiedad_id: int,
