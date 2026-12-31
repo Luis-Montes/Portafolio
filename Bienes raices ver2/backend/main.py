@@ -234,6 +234,14 @@ def subir_imagen_propiedad(propiedad_id: int,
     return {"mensaje": "Imagen subida con éxito", "url": nueva_imagen.url_imagen}
 
 
+@app.get("/mis-favoritos")
+def mis_favoritos(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    if usuario.rol != "cliente":
+        raise HTTPException(status_code=403, detail="Favoritos solo esta disponible para los clientes")
+
+    cleinte = db.query(Favoritos).filter(Favoritos.cliente_id == usuario.id).all()
+
+
 @app.get("/historial-chat/{id_otro_usuario}")
 def historia_chat(id_otro_usuario: int, usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     mensajes = db.query(MensajeChat).filter(
