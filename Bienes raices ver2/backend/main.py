@@ -1,6 +1,7 @@
 #Importar todo lo necesario
 from models import Usuario, citasVicita, Propiedad, MensajeChat, imagenesPropiedad, Vendedor, Cliente, Favoritos
-from fastapi import FastAPI, HTTPException, Depends
+from chat_manager import ConnectionManager
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 from database import get_db
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -8,12 +9,18 @@ import jwt, bcrypt
 from datetime import datetime, timezone, timedelta
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
-
+from sqlalchemy import or_, and_
+import os
+import shutil
+import uuid
 #Crear la variable de FastApi
 app = FastAPI()
 SECRET_KEY = "esta_es_la_clave_maestra_que_nadie_conoce_jejeje"
 seguridad = HTTPBearer()
-# manager = ConnectionManager()
+manager = ConnectionManager()
+os.makedirs("imagenes", exist_ok=True)
+
+app.mount("/imagenes", StaticFiles(directory="imagenes"), name="imagenes")
 
 
 def usuario_actual(credenciales: HTTPAuthorizationCredentials = Depends(seguridad), db: Session = Depends(get_db)):
@@ -194,3 +201,89 @@ def mis_citas(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(
         })
 
     return {"citas": citas}
+
+
+@app.post("/propiedades/{propiedad_id}/imagen")
+def subir_imagen_propiedad(propiedad_id: int, 
+                           descripcion: str = None, 
+                           archivo: UploadFile = File(...), 
+                           usuario: Usuario = Depends(usuario_actual), 
+                           db: Session = Depends(get_db)):
+    if usuario.rol != "vendedor":
+        raise HTTPException(status_code=403, detail="solo los vendedores puede cargar imagenes")
+
+    propiedad = db.query(Propiedad).filter(Propiedad.id == propiedad_id, Propiedad.vendedor_id == usuario.id).first()
+
+    if propiedad is None:
+        raise HTTPException(status_code=404, detail="Propiedad no encontrada")
+
+    extension = os.path.splitext(archivo.filename)[1]
+    nombre_unico = f"{uuid.uuid4()}{extension}"
+    ruta_guardado = f"imagenes/{nombre_unico}"
+
+    with open(ruta_guardado, "wb") as buffer:
+        shutil.copyfileobj(archivo.file, buffer)
+
+    nueva_imagen = imagenesPropiedad(
+        propiedad_id=propiedad_id, url_imagen=f"/{ruta_guardado}", descripcion=descripcion
+    )
+    db.add(nueva_imagen)
+    db.commit()
+    db.refresh(nueva_imagen)
+
+    return {"mensaje": "Imagen subida con éxito", "url": nueva_imagen.url_imagen}
+
+
+@app.get("/historial-chat/{id_otro_usuario}")
+def historia_chat(id_otro_usuario: int, usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    mensajes = db.query(MensajeChat).filter(
+        or_(
+            and_(MensajeChat.id_remitente == usuario.id, MensajeChat.id_destinatario == id_otro_usuario),
+            and_(MensajeChat.id_remitente == id_otro_usuario, MensajeChat.id_destinatario == usuario.id)
+        )
+    ).order_by(MensajeChat.fecha_envio.asc()).all()
+
+    historico_mensajes = []
+    for m in mensajes:
+        historico_mensajes.append(
+            {
+                "id": m.id,
+                "de": m.remitente.nombre,
+                "id_remitente": m.id_remitente,
+                "contenido": m.contenido,
+                "fecha": m.fecha_envio
+            }
+        )
+    return {
+        "mensajes": historico_mensajes
+    }
+
+
+@app.websocket("/ws/{id_usuario}")
+async def chat_en_vivo(websocket: WebSocket, id_usuario: int, db: Session = Depends(get_db)):
+    await manager.conectar(id_usuario, websocket)
+
+    try:
+        while True:
+            datos = await websocket.receive_json()
+
+            nuevo_mensaje = MensajeChat(
+                id_remitente = id_usuario,
+                id_destinatario = datos["id_destinatario"],
+                contenido = datos["contenido"],
+                fecha_envio = datetime.now(timezone.utc)
+            )
+            db.add(nuevo_mensaje)
+            db.commit()
+
+            paquete = {
+                "de": id_usuario,
+                "contenido": datos["contenido"],
+                "fecha": str(nuevo_mensaje.fecha_envio)
+            }
+            await manager.enviar_mensaje_privado(paquete, datos["id_destinatario"])
+    except WebSocketDisconnect:
+        manager.desconectar(id_usuario)
+
+
+app.mount("/app", StaticFiles(directory="../frontend", html=True), name="frontend")
