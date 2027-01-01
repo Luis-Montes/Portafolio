@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <title>Casa Clara — encuentra tu lugar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Casa Clara, inicio">
+      <span class="brand-mark" aria-hidden="true">c.</span>
+      <span>casa clara</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#propiedades">Propiedades</a>
+      <a href="#nosotros">Nosotros</a>
+    </nav>
+    <div class="header-actions">
+      <button class="button button-quiet" id="account-button" type="button">Iniciar sesión</button>
+      <button class="button button-dark" id="register-button" type="button">Crear cuenta</button>
+      <button class="button button-quiet is-hidden" id="logout-button" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> Un buen lugar lo cambia todo</p>
+        <h1>Encuentra el espacio<br>para <em>vivir a tu manera.</em></h1>
+        <p class="hero-description">Hogares con historias por comenzar. Explora opciones y encuentra la que se siente como tuya.</p>
+        <a class="button button-dark hero-cta" href="#propiedades">Explorar propiedades <span aria-hidden="true">↗</span></a>
+        <div class="hero-note"><span class="note-avatars" aria-hidden="true"><i>J</i><i>M</i><i>A</i></span><span>Personas encontrando su próximo hogar</span></div>
+      </div>
+      <div class="hero-visual" role="img" aria-label="Sala luminosa con plantas y detalles cálidos">
+        <div class="hero-visual-caption"><span class="caption-dot"></span> Espacios que inspiran</div>
+      </div>
+      <div class="hero-stamp" aria-hidden="true"><span>hogar</span><strong>♡</strong><span>dulce hogar</span></div>
+    </section>
+
+    <section class="listing-section" id="propiedades">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Selección para ti</p>
+          <h2>Propiedades destacadas</h2>
+        </div>
+        <p class="section-intro">Descubre hogares que combinan con tu forma de vivir.</p>
+      </div>
+      <div class="search-row">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="property-search" type="search" placeholder="Busca por nombre o descripción" aria-label="Buscar propiedades">
+        </label>
+        <span class="results-count" id="results-count" aria-live="polite"></span>
+      </div>
+      <div class="property-grid" id="property-grid" aria-live="polite">
+        <div class="loading-state"><span class="loader"></span> Cargando propiedades...</div>
+      </div>
+      <p class="empty-state is-hidden" id="empty-state">No encontramos propiedades con esa búsqueda. Prueba con otra palabra.</p>
+    </section>
+
+    <section class="about-section" id="nosotros">
+      <div class="about-number">01 <span>—</span> 03</div>
+      <div>
+        <p class="eyebrow">Encontrar casa, sin complicaciones</p>
+        <h2>Un nuevo comienzo<br>empieza <em>por aquí.</em></h2>
+      </div>
+      <p class="about-copy">Explora con calma, guarda tus favoritas y coordina una visita directamente desde aquí. Tu próximo capítulo está más cerca de lo que piensas.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand brand-footer" href="#"><span class="brand-mark" aria-hidden="true">c.</span><span>casa clara</span></a>
+    <span>Un lugar para cada historia.</span>
+    <a href="#propiedades">Volver arriba ↑</a>
+  </footer>
+
+  <dialog class="dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
+    <p class="eyebrow">Bienvenido a casa</p>
+    <h2 id="auth-title">Inicia sesión</h2>
+    <p class="dialog-copy" id="auth-copy">Ingresa para guardar propiedades y coordinar visitas.</p>
+    <form id="auth-form">
+      <div class="form-grid is-hidden" id="name-fields">
+        <label>Nombre<input name="nombre" autocomplete="given-name" required></label>
+        <label>Apellido<input name="apellido" autocomplete="family-name" required></label>
+      </div>
+      <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
+      <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="form-grid is-hidden" id="register-fields">
+        <label>Quiero registrarme como
+          <select name="rol"><option value="cliente">Cliente</option><option value="vendedor">Vendedor</option></select>
+        </label>
+        <label>Teléfono <span class="optional">(opcional)</span><input name="telefono" type="tel" autocomplete="tel"></label>
+        <label class="address-field is-hidden">Dirección <span class="optional">(opcional)</span><input name="direccion" autocomplete="street-address"></label>
+      </div>
+      <p class="form-message" id="auth-message" role="status"></p>
+      <button class="button button-dark button-full" id="auth-submit" type="submit">Iniciar sesión</button>
+    </form>
+    <p class="auth-switch"><span id="auth-switch-text">¿Aún no tienes cuenta?</span> <button class="text-button" id="auth-switch" type="button">Regístrate</button></p>
+  </dialog>
+
+  <dialog class="dialog" id="visit-dialog" aria-labelledby="visit-title">
+    <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
+    <p class="eyebrow">Conoce tu próximo hogar</p>
+    <h2 id="visit-title">Agenda una visita</h2>
+    <p class="dialog-copy" id="visit-property"></p>
+    <form id="visit-form">
+      <label>Fecha y hora<input name="fecha_hora" type="datetime-local" required></label>
+      <label>Notas <span class="optional">(opcional)</span><textarea name="notas" rows="3" maxlength="150" placeholder="¿Hay algo que debamos saber?"></textarea></label>
+      <p class="form-message" id="visit-message" role="status"></p>
+      <button class="button button-dark button-full" type="submit">Solicitar visita</button>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dashboard-dialog" id="dashboard-dialog" aria-labelledby="dashboard-title">
+    <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
+    <p class="eyebrow">Tu espacio personal</p>
+    <h2 id="dashboard-title">Mis favoritos</h2>
+    <div class="dashboard-tabs" id="dashboard-tabs">
+      <button class="tab-button is-active" type="button" data-tab="favorites">Favoritos</button>
+      <button class="tab-button" type="button" data-tab="appointments">Mis visitas</button>
+      <button class="tab-button is-hidden" type="button" data-tab="publish">Publicar propiedad</button>
+    </div>
+    <div id="dashboard-content"><p class="loading-state">Cargando...</p></div>
+  </dialog>
+  <div class="live-chat-widget">
+    <section class="chat-panel" id="chat-panel" aria-label="Chat en vivo" aria-hidden="true">
+      <header class="chat-panel-header">
+        <div>
+          <h2>Chat en vivo</h2>
+          <p id="chat-connection-status">Inicia sesión para conectarte</p>
+        </div>
+        <button class="chat-close" id="chat-close" type="button" aria-label="Cerrar chat">×</button>
+      </header>
+      <div class="chat-body">
+        <aside class="chat-contacts" aria-label="Personas conectadas">
+          <p class="chat-section-label">CONECTADOS <span id="chat-online-count">0</span></p>
+          <div id="chat-contact-list">
+            <p class="chat-empty-list">Inicia sesión para ver quién está conectado.</p>
+          </div>
+        </aside>
+        <section class="chat-conversation" aria-label="Conversación">
+          <p class="chat-conversation-empty" id="chat-empty-state">Elige a alguien conectado para comenzar a chatear.</p>
+          <div class="chat-thread is-hidden" id="chat-thread">
+            <header class="chat-person-header">
+              <span class="online-dot" aria-hidden="true"></span>
+              <div><strong id="chat-selected-name"></strong><small id="chat-selected-role"></small></div>
+            </header>
+            <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+            <form class="chat-form" id="chat-form">
+              <label class="sr-only" for="chat-message-input">Escribe tu mensaje</label>
+              <textarea id="chat-message-input" name="contenido" rows="2" maxlength="500" placeholder="Escribe un mensaje..." required></textarea>
+              <div class="chat-form-footer">
+                <p id="chat-form-message" role="status"></p>
+                <button class="button button-dark" type="submit">Enviar</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+    <button class="chat-launcher" id="chat-launcher" type="button" aria-controls="chat-panel" aria-expanded="false">
+      <span class="chat-launcher-icon" aria-hidden="true">◌</span>
+      <span>Chat en vivo</span>
+      <span class="chat-launcher-count" id="chat-launcher-count">0</span>
+    </button>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
