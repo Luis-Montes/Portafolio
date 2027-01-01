@@ -239,7 +239,23 @@ def mis_favoritos(usuario: Usuario = Depends(usuario_actual), db: Session = Depe
     if usuario.rol != "cliente":
         raise HTTPException(status_code=403, detail="Favoritos solo esta disponible para los clientes")
 
-    cleinte = db.query(Favoritos).filter(Favoritos.cliente_id == usuario.id).all()
+    favoritos = db.query(Favoritos).filter(Favoritos.cliente_id == usuario.id).all()
+
+    mis_favoritos_guardadas = []
+    for f in favoritos:
+        mis_favoritos_guardadas.append(
+            {
+                "id_favorito": f.id,
+                "propiedad_id": f.propiedad.id,
+                "titulo": f.propiedad.titulo,
+                "precio": f.propiedad.precio,
+                "imagen": f.propiedad.imagen,
+                "fecha_guardado": f.fecha_guardado
+            }
+        )
+    return {
+        "favoritos": mis_favoritos_guardadas
+    }
 
 
 @app.get("/historial-chat/{id_otro_usuario}")
@@ -294,4 +310,4 @@ async def chat_en_vivo(websocket: WebSocket, id_usuario: int, db: Session = Depe
         manager.desconectar(id_usuario)
 
 
-app.mount("/app", StaticFiles(directory="../frontend", html=True), name="frontend")
+# app.mount("/app", StaticFiles(directory="../frontend", html=True), name="frontend")
